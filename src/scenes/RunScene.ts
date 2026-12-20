@@ -4,7 +4,7 @@ import {
   BLOCKS_PER_CORRECT,
   CAVE_BLOCKS,
   CAVE_EMERALDS,
-  CAVE_TNT_COUNT,
+  CAVE_SPECIAL_COUNT,
   XP_PER_BOSS,
   XP_PER_CORRECT,
   addXp,
@@ -44,7 +44,7 @@ export class RunScene extends Phaser.Scene {
   private hearts = 0;
   private heartIcons: Phaser.GameObjects.Image[] = [];
   private tnt = 0;
-  private tntUsed = 0;
+  private specialsUsed = 0;
   private streak = 0;
   private bestStreak = 0;
   private input_ = '';
@@ -62,6 +62,7 @@ export class RunScene extends Phaser.Scene {
   private answerText!: Phaser.GameObjects.Text;
   private tntCells: Phaser.GameObjects.Rectangle[] = [];
   private tntButton!: Phaser.GameObjects.Container;
+  private gingerButton!: Phaser.GameObjects.Container;
   private waveText!: Phaser.GameObjects.Text;
   private streakText!: Phaser.GameObjects.Text;
   private sparks!: Phaser.GameObjects.Particles.ParticleEmitter;
@@ -79,7 +80,7 @@ export class RunScene extends Phaser.Scene {
     this.hearts = s.hero.maxHearts;
     this.heartIcons = [];
     this.tnt = 0;
-    this.tntUsed = 0;
+    this.specialsUsed = 0;
     this.streak = 0;
     this.bestStreak = 0;
     this.input_ = '';
@@ -140,7 +141,9 @@ export class RunScene extends Phaser.Scene {
     }
     this.tntButton = button(this, W - 100, 82, 'TNT! (press T)', () => this.throwTnt(), { width: 180, height: 44, color: 0xd23a2a, size: 16 });
     this.tntButton.setDepth(91).setVisible(false);
-    this.tweens.add({ targets: this.tntButton, scale: 1.08, yoyo: true, repeat: -1, duration: 350 });
+    this.gingerButton = button(this, W - 100, 134, 'GINGER! (press G)', () => this.gingerAttack(), { width: 180, height: 44, color: 0xe67e22, size: 15 });
+    this.gingerButton.setDepth(91).setVisible(false);
+    this.tweens.add({ targets: [this.tntButton, this.gingerButton], scale: 1.08, yoyo: true, repeat: -1, duration: 350 });
   }
 
   private buildAnswerArea(): void {
@@ -252,6 +255,7 @@ export class RunScene extends Phaser.Scene {
 
   private onKey(e: KeyboardEvent): void {
     if (e.key === 't' || e.key === 'T') return this.throwTnt();
+    if (e.key === 'g' || e.key === 'G') return this.gingerAttack();
     this.press(e.key);
   }
 
@@ -432,16 +436,40 @@ export class RunScene extends Phaser.Scene {
   private refreshTnt(): void {
     this.tntCells.forEach((cell, i) => cell.setFillStyle(i < this.tnt ? 0xd23a2a : 0x333333));
     this.tntButton.setVisible(this.tnt >= tntCharge());
+    this.gingerButton.setVisible(this.tnt >= tntCharge());
   }
 
-  private throwTnt(): void {
-    if (this.tnt < tntCharge() || this.phase !== 'asking' || this.mobs.length === 0) return;
+  /** Spend a full meter on a special attack. Returns false if one can't be used right now. */
+  private spendSpecial(): boolean {
+    if (this.tnt < tntCharge() || this.phase !== 'asking' || this.mobs.length === 0) return false;
     this.phase = 'busy';
     this.speedTween?.stop();
     this.sign.setVisible(false);
     this.tnt = 0;
     this.refreshTnt();
-    this.tntUsed += 1;
+    this.specialsUsed += 1;
+    return true;
+  }
+
+  /** Special attacks wipe out normal mobs and take a big chunk off the boss. */
+  private specialDamage(m: Mob): void {
+    m.hp -= m.type.id === 'giant' ? 4 : m.hp;
+    this.placeBar(m);
+  }
+
+  private afterSpecial(caveMessage: string): void {
+    if (this.specialsUsed === CAVE_SPECIAL_COUNT) {
+      this.time.delayedCall(500, () => floatText(this, W / 2, 140, caveMessage, '#ffe066', 28));
+    }
+    const dead = this.mobs.filter((m) => m.hp <= 0);
+    this.time.delayedCall(400, () => {
+      if (dead.length === 0) return this.ask();
+      this.killMobs(dead, () => this.nextMob());
+    });
+  }
+
+  private throwTnt(): void {
+    if (!this.spendSpecial()) return;
     game().stats.tntBlasts += 1;
 
     const target = this.mobs[Math.floor(this.mobs.length / 2)].sprite;
@@ -461,19 +489,66 @@ export class RunScene extends Phaser.Scene {
       this.cameras.main.flash(180, 255, 220, 150);
       floatText(this, target.x, GROUND_Y - 200, 'BOOM!', '#ff4500', 56);
       for (const m of this.mobs) {
-        m.hp -= m.type.id === 'giant' ? 4 : m.hp;
-        this.placeBar(m);
+        this.specialDamage(m);
         this.tweens.add({ targets: m.sprite, x: m.sprite.x + 60, duration: 200, yoyo: true });
       }
-      if (this.tntUsed === CAVE_TNT_COUNT) {
-        this.time.delayedCall(500, () => floatText(this, W / 2, 140, 'The blast opened a hidden cave!', '#ffe066', 28));
-      }
-      const dead = this.mobs.filter((m) => m.hp <= 0);
-      this.time.delayedCall(400, () => {
-        if (dead.length === 0) return this.ask();
-        this.killMobs(dead, () => this.nextMob());
-      });
+      this.afterSpecial('The blast opened a hidden cave!');
     });
+  }
+
+  /** GINGER ATTACK: a ginger cat dashes in and pounces on every mob, one after another. */
+  private gingerAttack(): void {
+    if (!this.spendSpecial()) return;
+    game().stats.gingerAttacks += 1;
+
+    const cat = this.add.image(-60, GROUND_Y, 'ginger').setOrigin(0.5, 1).setDepth(46);
+    const run = this.tweens.add({ targets: cat, y: GROUND_Y - 6, yoyo: true, repeat: -1, duration: 90 });
+    floatText(this, W / 2, 150, 'GINGER ATTACK!', '#ff9933', 44);
+
+    const targets = [...this.mobs];
+    const pounce = (i: number) => {
+      if (i >= targets.length) {
+        // Victory lap: dash off the right side.
+        cat.setAngle(0);
+        this.tweens.add({ targets: cat, x: W + 80, y: GROUND_Y, duration: 450, ease: 'Quad.easeIn', onComplete: () => {
+          run.stop();
+          cat.destroy();
+        } });
+        return this.afterSpecial('The ginger cat sniffed out a hidden cave!');
+      }
+      const m = targets[i];
+      const top = m.sprite.y - m.sprite.displayHeight;
+      // Arc: up fast, then down onto the mob's head.
+      this.tweens.add({ targets: cat, x: m.sprite.x, duration: 320, ease: 'Linear' });
+      this.tweens.add({ targets: cat, angle: { from: -20, to: 20 }, duration: 320 });
+      this.tweens.add({
+        targets: cat,
+        y: top - 70,
+        duration: 160,
+        ease: 'Quad.easeOut',
+        onComplete: () => {
+          this.tweens.add({
+            targets: cat,
+            y: top + 20,
+            duration: 160,
+            ease: 'Quad.easeIn',
+            onComplete: () => {
+              this.specialDamage(m);
+              m.sprite.setTint(0xff4040);
+              this.time.delayedCall(150, () => (m.type.id === 'giant' ? m.sprite.setTint(0x9fd08a) : m.sprite.clearTint()));
+              this.sparks.setConfig({ ...this.sparkConfig(), tint: [0xff9933, 0xffffff, 0xffcc66] });
+              this.sparks.explode(28, m.sprite.x, top + 30);
+              this.cameras.main.shake(140, 0.008);
+              floatText(this, m.sprite.x, top - 40, i % 2 ? 'SCRATCH!' : 'MEOW!', '#ff9933', 30);
+              this.tweens.add({ targets: m.sprite, angle: -12, yoyo: true, duration: 90 });
+              this.time.delayedCall(140, () => pounce(i + 1));
+            },
+          });
+        },
+      });
+    };
+    // Run in from behind the hero, then start pouncing.
+    this.tweens.add({ targets: cat, x: this.hero.x + 60, duration: 450, ease: 'Linear', onComplete: () => pounce(0) });
   }
 
   private refreshHearts(): void {
@@ -486,9 +561,10 @@ export class RunScene extends Phaser.Scene {
     this.phase = 'done';
     this.sign.setVisible(false);
     this.tntButton.setVisible(false);
+    this.gingerButton.setVisible(false);
     this.streakText.setText('');
     const s = game();
-    const cave = won && this.tntUsed >= CAVE_TNT_COUNT;
+    const cave = won && this.specialsUsed >= CAVE_SPECIAL_COUNT;
     if (cave) {
       this.loot.emeralds += CAVE_EMERALDS;
       this.loot.blocks += CAVE_BLOCKS;

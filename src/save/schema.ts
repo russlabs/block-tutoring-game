@@ -29,7 +29,7 @@ export interface SaveData {
   village: { buildings: Record<string, number> };
   skills: Record<string, unknown>;
   badges: string[];
-  stats: { runs: number; wins: number; tntBlasts: number; caves: number };
+  stats: { runs: number; wins: number; tntBlasts: number; gingerAttacks: number; caves: number };
   history: AttemptLog[];
 }
 
@@ -52,7 +52,7 @@ export function newSave(heroName: string, now = new Date()): SaveData {
     village: { buildings: {} },
     skills,
     badges: [],
-    stats: { runs: 0, wins: 0, tntBlasts: 0, caves: 0 },
+    stats: { runs: 0, wins: 0, tntBlasts: 0, gingerAttacks: 0, caves: 0 },
     history: [],
   };
 }
@@ -113,6 +113,7 @@ export function parseSave(raw: string): SaveData {
       runs: num(data.stats?.runs, 0),
       wins: num(data.stats?.wins, 0),
       tntBlasts: num(data.stats?.tntBlasts, 0),
+      gingerAttacks: num(data.stats?.gingerAttacks, 0),
       caves: num(data.stats?.caves, 0),
     },
     history: Array.isArray(data.history) ? data.history.slice(-HISTORY_LIMIT) : [],

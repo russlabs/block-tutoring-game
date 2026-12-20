@@ -97,6 +97,20 @@ export function makeTextures(scene: Phaser.Scene): void {
     '.tttttt.', 'tttttttt', 'tssssssst'.slice(0, 8), 'tttttttt', '.tttttt.', '.tttttt.', '.tt..tt.', '.bb..bb.',
   ], { h: 0x5a3a22, s: 0xc89a72, w: 0xffffff, p: 0x2f7d3a, n: 0xa7764f, t: 0x7a4f2a, b: 0x3a2a1a });
 
+  // The ginger cat for GINGER ATTACK, side view facing right.
+  drawGrid(scene, 'ginger', [
+    '...........o...o',
+    '...........ooooo',
+    'O..........okook',
+    'O..........ooppo',
+    '.O.ooOooOooooww.',
+    '..oooOooOoooooo.',
+    '..ooOooOoooooo..',
+    '..ooooooooooo...',
+    '..oo.oo...oo.oo.',
+    '..ww.ww...ww.ww.',
+  ], { o: 0xf28c28, O: 0xc4621a, k: 0x1a1a1a, p: 0xff9fb0, w: 0xffffff });
+
   // 16 × 16 blocks at 3 px.
   const block = (key: string, rows: string[], pal: Palette) => drawGrid(scene, key, rows, pal, 3);
   const n = (s: string) => s.repeat(16 / s.length);

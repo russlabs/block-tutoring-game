@@ -3,8 +3,8 @@ export const XP_PER_BOSS = 50;
 export const BLOCKS_PER_CORRECT = 3;
 export const BASE_HEARTS = 5;
 export const BASE_TNT_CHARGE = 5;
-/** Three TNT blasts in one run open the hidden cave chest. */
-export const CAVE_TNT_COUNT = 3;
+/** Three special attacks (TNT or Ginger Attack) in one run open the hidden cave chest. */
+export const CAVE_SPECIAL_COUNT = 3;
 export const CAVE_EMERALDS = 15;
 export const CAVE_BLOCKS = 25;
 
