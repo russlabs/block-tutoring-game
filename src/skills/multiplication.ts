@@ -18,7 +18,7 @@ export interface MultiplicationState {
 export const MIN = 0;
 export const MAX = 12;
 /** Answers faster than this count as "fast" and move a fact up faster. */
-export const FAST_MS = 4000;
+export const FAST_MS = 6000;
 /** A fact at or above this level counts as known. */
 export const KNOWN_LEVEL = 3;
 /** A times table badge needs every fact in it at or above this level. */
