@@ -21,9 +21,10 @@ Then open http://localhost:5173 (it opens by itself on most PCs).
   Blacksmith gives +1 damage, the TNT Workshop charges TNT faster.
 - **Adventure:** each mob shows a problem on its sign. Type the answer and press Enter (or click the number
   pad). Answer before the green bar runs out for a critical hit.
-- **Special attacks:** every correct answer fills the meter. When it's full, pick one:
-  - **T** for TNT: blasts the whole wave.
-  - **G** for GINGER ATTACK: a ginger cat dashes in and pounces on every mob.
+- **Special attacks:** each has its own meter.
+  - **TNT** (press **T**): every correct answer adds to the TNT meter. Full = blast the whole wave.
+  - **GINGER ATTACK** (press **G**): every critical (fast) answer adds to the ginger meter. 4 fills it, and
+    a ginger cat dashes in and pounces on every mob.
   Both wipe out normal mobs and take 4 hearts off the boss. Use three specials in one run to open a hidden
   cave chest.
 - **Misses:** a wrong answer costs a heart and shows the answer as a block grid. That fact comes back a

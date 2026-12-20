@@ -5,6 +5,7 @@ import {
   CAVE_BLOCKS,
   CAVE_EMERALDS,
   CAVE_SPECIAL_COUNT,
+  GINGER_CHARGE,
   XP_PER_BOSS,
   XP_PER_CORRECT,
   addXp,
@@ -44,6 +45,8 @@ export class RunScene extends Phaser.Scene {
   private hearts = 0;
   private heartIcons: Phaser.GameObjects.Image[] = [];
   private tnt = 0;
+  /** GINGER ATTACK has its own meter, charged only by critical (fast) hits. */
+  private ginger = 0;
   private specialsUsed = 0;
   private streak = 0;
   private bestStreak = 0;
@@ -61,6 +64,7 @@ export class RunScene extends Phaser.Scene {
   private speedTween: Phaser.Tweens.Tween | null = null;
   private answerText!: Phaser.GameObjects.Text;
   private tntCells: Phaser.GameObjects.Rectangle[] = [];
+  private gingerCells: Phaser.GameObjects.Rectangle[] = [];
   private tntButton!: Phaser.GameObjects.Container;
   private gingerButton!: Phaser.GameObjects.Container;
   private waveText!: Phaser.GameObjects.Text;
@@ -80,6 +84,7 @@ export class RunScene extends Phaser.Scene {
     this.hearts = s.hero.maxHearts;
     this.heartIcons = [];
     this.tnt = 0;
+    this.ginger = 0;
     this.specialsUsed = 0;
     this.streak = 0;
     this.bestStreak = 0;
@@ -90,6 +95,7 @@ export class RunScene extends Phaser.Scene {
     this.asked = 0;
     this.loot = { emeralds: 0, blocks: 0, xp: 0, correct: 0, wrong: 0 };
     this.tntCells = [];
+    this.gingerCells = [];
     this.overlay = null;
 
     sky(this, 0x7ec8f0, 0xd8f0ff);
@@ -139,9 +145,16 @@ export class RunScene extends Phaser.Scene {
     for (let i = 0; i < charge; i++) {
       this.tntCells.push(this.add.rectangle(W - 28 - (charge - 1 - i) * 26, 24, 20, 20, 0x333333).setStrokeStyle(2, 0x000000).setDepth(91));
     }
-    this.tntButton = button(this, W - 100, 82, 'TNT! (press T)', () => this.throwTnt(), { width: 180, height: 44, color: 0xd23a2a, size: 16 });
+    // Ginger meter sits on its own strip under the top bar.
+    this.add.rectangle(W - 4 - (GINGER_CHARGE + 1) * 13, 66, (GINGER_CHARGE + 1) * 26 + 8, 32, 0x000000, 0.5).setDepth(90);
+    this.add.image(W - 30 - GINGER_CHARGE * 26, 66, 'ginger').setScale(0.3).setDepth(91);
+    for (let i = 0; i < GINGER_CHARGE; i++) {
+      this.gingerCells.push(this.add.rectangle(W - 28 - (GINGER_CHARGE - 1 - i) * 26, 66, 20, 20, 0x333333).setStrokeStyle(2, 0x000000).setDepth(91));
+    }
+    text(this, W - 16 - (GINGER_CHARGE + 1) * 26, 66, 'fast answers', 11, '#ffcc88').setOrigin(1, 0.5).setDepth(91);
+    this.tntButton = button(this, W - 100, 116, 'TNT! (press T)', () => this.throwTnt(), { width: 180, height: 44, color: 0xd23a2a, size: 16 });
     this.tntButton.setDepth(91).setVisible(false);
-    this.gingerButton = button(this, W - 100, 134, 'GINGER! (press G)', () => this.gingerAttack(), { width: 180, height: 44, color: 0xe67e22, size: 15 });
+    this.gingerButton = button(this, W - 100, 168, 'GINGER! (press G)', () => this.gingerAttack(), { width: 180, height: 44, color: 0xe67e22, size: 15 });
     this.gingerButton.setDepth(91).setVisible(false);
     this.tweens.add({ targets: [this.tntButton, this.gingerButton], scale: 1.08, yoyo: true, repeat: -1, duration: 350 });
   }
@@ -292,6 +305,7 @@ export class RunScene extends Phaser.Scene {
     this.bestStreak = Math.max(this.bestStreak, this.streak);
     this.streakText.setText(this.streak >= 3 ? `${this.streak} in a row!` : '');
     this.tnt = Math.min(tntCharge(), this.tnt + 1);
+    if (fast) this.ginger = Math.min(GINGER_CHARGE, this.ginger + 1);
     this.refreshTnt();
 
     const m = this.mobs[0];
@@ -436,16 +450,19 @@ export class RunScene extends Phaser.Scene {
   private refreshTnt(): void {
     this.tntCells.forEach((cell, i) => cell.setFillStyle(i < this.tnt ? 0xd23a2a : 0x333333));
     this.tntButton.setVisible(this.tnt >= tntCharge());
-    this.gingerButton.setVisible(this.tnt >= tntCharge());
+    this.gingerCells.forEach((cell, i) => cell.setFillStyle(i < this.ginger ? 0xf28c28 : 0x333333));
+    this.gingerButton.setVisible(this.ginger >= GINGER_CHARGE);
   }
 
   /** Spend a full meter on a special attack. Returns false if one can't be used right now. */
-  private spendSpecial(): boolean {
-    if (this.tnt < tntCharge() || this.phase !== 'asking' || this.mobs.length === 0) return false;
+  private spendSpecial(kind: 'tnt' | 'ginger'): boolean {
+    const full = kind === 'tnt' ? this.tnt >= tntCharge() : this.ginger >= GINGER_CHARGE;
+    if (!full || this.phase !== 'asking' || this.mobs.length === 0) return false;
     this.phase = 'busy';
     this.speedTween?.stop();
     this.sign.setVisible(false);
-    this.tnt = 0;
+    if (kind === 'tnt') this.tnt = 0;
+    else this.ginger = 0;
     this.refreshTnt();
     this.specialsUsed += 1;
     return true;
@@ -469,7 +486,7 @@ export class RunScene extends Phaser.Scene {
   }
 
   private throwTnt(): void {
-    if (!this.spendSpecial()) return;
+    if (!this.spendSpecial('tnt')) return;
     game().stats.tntBlasts += 1;
 
     const target = this.mobs[Math.floor(this.mobs.length / 2)].sprite;
@@ -498,7 +515,7 @@ export class RunScene extends Phaser.Scene {
 
   /** GINGER ATTACK: a ginger cat dashes in and pounces on every mob, one after another. */
   private gingerAttack(): void {
-    if (!this.spendSpecial()) return;
+    if (!this.spendSpecial('ginger')) return;
     game().stats.gingerAttacks += 1;
 
     const cat = this.add.image(-60, GROUND_Y, 'ginger').setOrigin(0.5, 1).setDepth(46);
