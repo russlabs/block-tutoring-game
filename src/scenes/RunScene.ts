@@ -16,7 +16,7 @@ import { FAST_MS, type MultiplicationState } from '../skills/multiplication';
 import type { HintVisual, Problem } from '../skills/types';
 import { game, persist, swordDamage, tntCharge } from '../state';
 import { heroTextureKey } from '../ui/textures';
-import { H, W, button, floatText, ground, panel, sky, text } from '../ui/widgets';
+import { H, W, button, floatText, ground, panel, scenery, shadow, sky, text, vignette } from '../ui/widgets';
 
 const GROUND_Y = 380;
 const HERO_X = 220;
@@ -29,6 +29,7 @@ interface Mob {
   type: MobType;
   hp: number;
   sprite: Phaser.GameObjects.Image;
+  shadow: Phaser.GameObjects.Image;
   bar: Phaser.GameObjects.Rectangle;
   barBg: Phaser.GameObjects.Rectangle;
 }
@@ -41,6 +42,7 @@ export class RunScene extends Phaser.Scene {
   private wave = 0;
   private mobs: Mob[] = [];
   private hero!: Phaser.GameObjects.Image;
+  private heroShadow!: Phaser.GameObjects.Image;
   private sword!: Phaser.GameObjects.Image;
   private hearts = 0;
   private heartIcons: Phaser.GameObjects.Image[] = [];
@@ -99,15 +101,14 @@ export class RunScene extends Phaser.Scene {
     this.overlay = null;
 
     sky(this, 0x7ec8f0, 0xd8f0ff);
-    // Distant hills.
-    const hills = this.add.graphics();
-    hills.fillStyle(0x7fb069, 1);
-    for (let x = -40; x < W; x += 160) hills.fillRect(x, GROUND_Y - 60 - ((x / 40) % 3) * 16, 140, 80);
+    scenery(this, GROUND_Y, [50, 900]);
     ground(this, GROUND_Y);
+    this.heroShadow = shadow(this, HERO_X, GROUND_Y, 1);
 
     this.hero = this.add.image(HERO_X, GROUND_Y, heroTextureKey(s.hero.outfit)).setOrigin(0.5, 1).setDepth(10);
     this.sword = this.add.image(HERO_X + 26, GROUND_Y - 40, 'sword').setScale(0.8).setDepth(11);
 
+    vignette(this);
     this.buildHud();
     this.buildAnswerArea();
     this.buildSign();
@@ -128,6 +129,10 @@ export class RunScene extends Phaser.Scene {
 
   update(): void {
     this.sword.x = this.hero.x + 26;
+    this.heroShadow.x = this.hero.x;
+    for (const m of this.mobs) {
+      m.shadow.setPosition(m.sprite.x, GROUND_Y - 2).setAlpha(m.sprite.alpha);
+    }
   }
 
   // ---------- layout ----------
@@ -198,7 +203,7 @@ export class RunScene extends Phaser.Scene {
       if (id === 'giant') sprite.setTint(0x9fd08a);
       const barBg = this.add.rectangle(0, 0, 60, 8, 0x000000).setDepth(21);
       const bar = this.add.rectangle(0, 0, 58, 6, 0xe03030).setOrigin(0, 0.5).setDepth(22);
-      return { type, hp: type.hp, sprite, bar, barBg };
+      return { type, hp: type.hp, sprite, shadow: shadow(this, sprite.x, GROUND_Y, type.scale), bar, barBg };
     });
     this.phase = 'walking';
     this.lineUp(() => this.ask());
