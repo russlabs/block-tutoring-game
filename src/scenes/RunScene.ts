@@ -328,12 +328,71 @@ export class RunScene extends Phaser.Scene {
         this.time.delayedCall(120, () => (m.type.id === 'giant' ? m.sprite.setTint(0x9fd08a) : m.sprite.clearTint()));
         this.tweens.add({ targets: m.sprite, x: m.sprite.x + 24, yoyo: true, duration: 90 });
         this.sparks.setConfig({ ...this.sparkConfig(), tint: [0xffffff, 0xffe066] });
-        this.sparks.explode(10, m.sprite.x - 20, m.sprite.y - m.sprite.displayHeight / 2);
+        this.sparks.explode(fast ? 22 : 10, m.sprite.x - 20, m.sprite.y - m.sprite.displayHeight / 2);
+        this.slash(m.sprite.x - 10, m.sprite.y - m.sprite.displayHeight / 2, fast);
         floatText(this, m.sprite.x, m.sprite.y - m.sprite.displayHeight - 30, fast ? `CRIT! -${dmg}` : `-${dmg}`, fast ? '#ffe066' : '#ffffff', fast ? 32 : 26);
         if (fast) this.cameras.main.shake(100, 0.006);
         this.placeBar(m);
       },
       onComplete: () => this.afterHit(),
+    });
+  }
+
+  /** A quick white crescent where the sword lands. */
+  private slash(x: number, y: number, crit: boolean): void {
+    const g = this.add.graphics({ x, y }).setDepth(60);
+    g.lineStyle(crit ? 9 : 6, crit ? 0xffe066 : 0xffffff, 1);
+    g.beginPath();
+    g.arc(0, 0, crit ? 44 : 34, Phaser.Math.DegToRad(200), Phaser.Math.DegToRad(330), false);
+    g.strokePath();
+    g.setScale(0.6);
+    this.tweens.add({ targets: g, scale: 1.2, alpha: 0, angle: 18, duration: 220, ease: 'Cubic.easeOut', onComplete: () => g.destroy() });
+  }
+
+  /** Smoke puff for a mob going down. */
+  private poof(x: number, y: number, size: number): void {
+    const e = this.add.particles(x, y, 'px', {
+      emitting: false,
+      speed: { min: 40, max: 160 },
+      angle: { min: 0, max: 360 },
+      lifespan: 600,
+      scale: { start: 2.2, end: 0.4 },
+      alpha: { start: 0.9, end: 0 },
+      tint: [0xffffff, 0xcccccc, 0x8c8c8c],
+    }).setDepth(55);
+    e.explode(Math.round(size / 5));
+    this.time.delayedCall(800, () => e.destroy());
+  }
+
+  /** Expanding ring, flying dirt blocks, and rising smoke for the TNT blast. */
+  private shockwave(x: number, y: number): void {
+    const ring = this.add.circle(x, y, 20, 0xffffff, 0).setStrokeStyle(10, 0xffcc66).setDepth(48);
+    this.tweens.add({ targets: ring, scale: 9, alpha: 0, duration: 500, ease: 'Cubic.easeOut', onComplete: () => ring.destroy() });
+    const core = this.add.circle(x, y, 30, 0xfff1a8, 0.9).setDepth(47);
+    this.tweens.add({ targets: core, scale: 3.2, alpha: 0, duration: 350, onComplete: () => core.destroy() });
+    const debris = this.add.particles(x, y, 'dirt', {
+      emitting: false,
+      speed: { min: 200, max: 520 },
+      angle: { min: 220, max: 320 },
+      gravityY: 900,
+      lifespan: 1100,
+      rotate: { start: 0, end: 540 },
+      scale: { start: 0.35, end: 0.1 },
+    }).setDepth(49);
+    debris.explode(14);
+    const smoke = this.add.particles(x, y, 'px', {
+      emitting: false,
+      speedY: { min: -140, max: -50 },
+      speedX: { min: -80, max: 80 },
+      lifespan: 1400,
+      scale: { start: 2.5, end: 6 },
+      alpha: { start: 0.6, end: 0 },
+      tint: [0x333333, 0x555555, 0x777777],
+    }).setDepth(44);
+    smoke.explode(26);
+    this.time.delayedCall(1600, () => {
+      debris.destroy();
+      smoke.destroy();
     });
   }
 
@@ -362,6 +421,8 @@ export class RunScene extends Phaser.Scene {
       floatText(this, m.sprite.x, m.sprite.y - m.sprite.displayHeight - 60, `+${m.type.emeralds} emeralds`, '#2fd46a', 20);
       m.bar.destroy();
       m.barBg.destroy();
+      m.shadow.destroy();
+      this.poof(m.sprite.x, m.sprite.y - m.sprite.displayHeight / 2, m.sprite.displayHeight);
       this.tweens.add({
         targets: m.sprite,
         angle: 90,
@@ -509,6 +570,7 @@ export class RunScene extends Phaser.Scene {
       this.sparks.explode(90, target.x, GROUND_Y - 30);
       this.cameras.main.shake(450, 0.025);
       this.cameras.main.flash(180, 255, 220, 150);
+      this.shockwave(target.x, GROUND_Y - 30);
       floatText(this, target.x, GROUND_Y - 200, 'BOOM!', '#ff4500', 56);
       for (const m of this.mobs) {
         this.specialDamage(m);
