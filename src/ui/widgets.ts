@@ -79,7 +79,6 @@ export function button(
 
 /** A dark panel with a border, for menus and popups. */
 export function panel(scene: Phaser.Scene, x: number, y: number, w: number, h: number): Phaser.GameObjects.Rectangle {
-  scene.add.rectangle(x, y + 5, w, h, 0x000000, 0.35).setDepth(299);
   return scene.add.rectangle(x, y, w, h, 0x1d1f2b, 0.96).setStrokeStyle(4, 0x000000);
 }
 
