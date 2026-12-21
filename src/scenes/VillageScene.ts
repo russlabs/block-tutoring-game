@@ -3,6 +3,7 @@ import { BUILDINGS, type Building } from '../content/buildings';
 import { OUTFITS } from '../content/outfits';
 import { exportSave, importSave } from '../save/storage';
 import { game, hasBuilding, persist, replaceSave } from '../state';
+import { drawBuildingArt, repairBurst } from '../ui/buildingArt';
 import { heroTextureKey } from '../ui/textures';
 import { H, W, button, floatText, ground, hud, panel, scenery, shadow, sky, text, vignette } from '../ui/widgets';
 
@@ -16,13 +17,11 @@ export class VillageScene extends Phaser.Scene {
     super('Village');
   }
 
-  create(data: { fresh?: boolean; message?: string } = {}): void {
+  create(data: { fresh?: boolean; message?: string; repaired?: string } = {}): void {
     this.popup = null;
     sky(this);
     scenery(this, GROUND_Y, []);
     ground(this, GROUND_Y);
-    this.add.image(235, GROUND_Y, 'fence').setOrigin(0.5, 1);
-    this.add.image(283, GROUND_Y, 'fence').setOrigin(0.5, 1);
     this.add.image(730, GROUND_Y, 'fence').setOrigin(0.5, 1);
     for (const tx of [405, 555]) {
       const t = this.add.image(tx, GROUND_Y, 'torch').setOrigin(0.5, 1);
@@ -54,6 +53,10 @@ export class VillageScene extends Phaser.Scene {
         'Mobs wrecked the village. Go on adventures, beat mobs by solving problems, and bring back blocks to rebuild. Click a building to repair it.',
       );
     } else if (data.message) {
+      if (data.repaired) {
+        repairBurst(this, SLOTS[data.repaired], GROUND_Y - 50);
+        this.cameras.main.flash(160, 255, 240, 200);
+      }
       floatText(this, 480, 200, data.message, '#ffe066', 28);
     }
   }
@@ -61,48 +64,19 @@ export class VillageScene extends Phaser.Scene {
   private drawBuilding(b: Building): void {
     const x = SLOTS[b.id];
     const built = hasBuilding(b.id);
-    const g = this.add.graphics();
     const w = 150;
     const h = 110;
-    const left = x - w / 2;
     const top = GROUND_Y - h;
-
-    if (built) {
-      for (let yy = top; yy < GROUND_Y; yy += 48) {
-        for (let xx = left; xx < left + w; xx += 48) {
-          this.add.image(xx, yy, 'plank').setOrigin(0, 0).setCrop(0, 0, Math.min(48, left + w - xx), Math.min(48, GROUND_Y - yy));
-        }
-      }
-      const roof = b.id === 'blacksmith' ? 0x555555 : b.id === 'tntWorkshop' ? 0xa82a1e : 0x7a3e1d;
-      g.fillStyle(roof, 1);
-      g.fillTriangle(left - 14, top, x, top - 60, left + w + 14, top);
-      g.lineStyle(3, 0x000000);
-      g.strokeTriangle(left - 14, top, x, top - 60, left + w + 14, top);
-      g.fillStyle(0x4a2e1a, 1);
-      g.fillRect(x - 18, GROUND_Y - 52, 36, 52);
-      g.fillStyle(0x9fd4ff, 1);
-      g.fillRect(left + 14, top + 22, 26, 22);
-      g.fillRect(left + w - 40, top + 22, 26, 22);
-      g.lineStyle(3, 0x000000);
-      g.strokeRect(left, top, w, h);
-      if (b.id === 'blacksmith') this.add.image(left + w - 26, GROUND_Y - 20, 'sword').setScale(0.7);
-      if (b.id === 'tntWorkshop') this.add.image(left + 24, GROUND_Y - 24, 'tnt').setScale(0.7);
-      if (b.id === 'house' || b.id === 'trader') {
-        const v = this.add.image(left + w + (b.id === 'house' ? 18 : -w - 18), GROUND_Y, 'villager').setOrigin(0.5, 1).setScale(0.9);
-        this.tweens.add({ targets: v, y: GROUND_Y - 6, yoyo: true, repeat: -1, duration: 500 + Math.random() * 400 });
-      }
-    } else {
-      // Ruins: a few cobblestone stubs and broken planks.
-      for (const [dx, hh] of [[0, 3], [48, 1], [96, 2]]) {
-        for (let i = 0; i < hh; i++) this.add.image(left + dx, GROUND_Y - 16 * (i + 1), 'stone').setOrigin(0, 0).setScale(1, 0.34);
-      }
-      g.fillStyle(0x8a6436, 1);
-      g.fillRect(left + 20, GROUND_Y - 70, 60, 10);
-      g.fillRect(left + 70, GROUND_Y - 40, 50, 10);
+    drawBuildingArt(this, b.id, x, GROUND_Y, built);
+    if (built && (b.id === 'house' || b.id === 'trader')) {
+      const left = x - w / 2;
+      const v = this.add.image(left + w + 28, GROUND_Y, 'villager').setOrigin(0.5, 1).setScale(0.9);
+      shadow(this, v.x, GROUND_Y);
+      this.tweens.add({ targets: v, y: GROUND_Y - 6, yoyo: true, repeat: -1, duration: 500 + Math.random() * 400 });
     }
 
     const label = built ? b.name : `${b.name}\n(broken)`;
-    text(this, x, top - (built ? 76 : -40), label, 14, built ? '#ffffff' : '#ffb0b0').setAlign('center');
+    text(this, x, built ? top - 100 : GROUND_Y + 22, label, 14, built ? '#ffffff' : '#ffb0b0').setAlign('center');
 
     const hit = this.add.rectangle(x, GROUND_Y - h / 2 - 20, w + 20, h + 60, 0xffffff, 0.001).setInteractive({ useHandCursor: true });
     hit.on('pointerup', () => this.buildingPopup(b));
@@ -154,7 +128,7 @@ export class VillageScene extends Phaser.Scene {
         s.inventory.blocks -= b.cost;
         s.village.buildings[b.id] = 1;
         persist();
-        this.scene.restart({ message: `${b.name} repaired!` });
+        this.scene.restart({ message: `${b.name} repaired!`, repaired: b.id });
       }, { width: 170, disabled: !can }),
     );
     c.add(button(this, W / 2 + 100, H / 2 + 75, can ? 'Not yet' : 'Go get blocks', () => this.closePopup(), { width: 170, color: 0x777777, size: 16 }));
