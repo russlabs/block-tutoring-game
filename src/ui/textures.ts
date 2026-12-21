@@ -29,13 +29,25 @@ const BODY = [
 
 type Palette = Record<string, number>;
 
-function drawGrid(scene: Phaser.Scene, key: string, rows: string[], palette: Palette, px = PX): void {
+function tweakColor(color: number, amount: number): number {
+  const c = Phaser.Display.Color.IntegerToColor(color);
+  return amount > 0 ? c.lighten(amount).color : c.darken(-amount).color;
+}
+
+function drawGrid(scene: Phaser.Scene, key: string, rows: string[], palette: Palette, px = PX, shade = true): void {
   if (scene.textures.exists(key)) scene.textures.remove(key);
   const g = scene.make.graphics({}, false);
   rows.forEach((row, y) => {
     [...row].forEach((ch, x) => {
-      const color = palette[ch];
+      let color = palette[ch];
       if (color === undefined) return;
+      // Light top edges and dark bottom edges give the flat sprites some depth (skip eyes and mouths).
+      if (!'wpmk'.includes(ch)) {
+        const above = rows[y - 1]?.[x];
+        const below = rows[y + 1]?.[x];
+        if (shade && (above === undefined || above === '.')) color = tweakColor(color, 22);
+        else if (shade && (below === undefined || below === '.' || below !== ch) && ch !== 'h') color = tweakColor(color, -28);
+      }
       g.fillStyle(color, 1);
       g.fillRect(x * px, y * px, px, px);
     });
@@ -112,7 +124,7 @@ export function makeTextures(scene: Phaser.Scene): void {
   ], { o: 0xf28c28, O: 0xc4621a, k: 0x1a1a1a, p: 0xff9fb0, w: 0xffffff });
 
   // 16 × 16 blocks at 3 px.
-  const block = (key: string, rows: string[], pal: Palette) => drawGrid(scene, key, rows, pal, 3);
+  const block = (key: string, rows: string[], pal: Palette) => drawGrid(scene, key, rows, pal, 3, false);
   const n = (s: string) => s.repeat(16 / s.length);
   block('grass', [
     n('gG'), n('Gg'), n('gggG'), 'gddgggdgggdggdgg', ...Array.from({ length: 12 }, (_, i) => (i % 3 ? n('dDdd') : n('ddDd'))),
@@ -150,6 +162,69 @@ export function makeTextures(scene: Phaser.Scene): void {
   g.fillStyle(0xffffff, 1);
   g.fillRect(0, 0, 8, 8);
   g.generateTexture('px', 8, 8);
+  g.clear();
+
+  // Soft blocky ground shadow for characters.
+  g.fillStyle(0x000000, 0.18);
+  g.fillRect(0, 4, 60, 8);
+  g.fillStyle(0x000000, 0.22);
+  g.fillRect(6, 0, 48, 16);
+  g.generateTexture('shadow', 60, 16);
+  g.clear();
+
+  // Oak tree: trunk plus blocky leaf clusters.
+  g.fillStyle(0x6e4524, 1);
+  g.fillRect(28, 60, 16, 60);
+  g.fillStyle(0x553416, 1);
+  g.fillRect(28, 60, 4, 60);
+  for (const [x, y, w, h] of [[0, 20, 72, 40], [10, 0, 52, 30], [4, 40, 64, 30]]) {
+    g.fillStyle(0x3f8a2e, 1);
+    g.fillRect(x, y, w, h);
+    g.fillStyle(0x4fa83a, 1);
+    g.fillRect(x + 4, y + 4, w / 2, 8);
+    g.fillStyle(0x2f6e22, 1);
+    g.fillRect(x, y + h - 8, w, 8);
+  }
+  g.generateTexture('tree', 72, 120);
+  g.clear();
+
+  // Torch.
+  g.fillStyle(0x6b4a2a, 1);
+  g.fillRect(4, 10, 6, 26);
+  g.fillStyle(0xff8c1a, 1);
+  g.fillRect(2, 0, 10, 12);
+  g.fillStyle(0xffe066, 1);
+  g.fillRect(5, 2, 4, 6);
+  g.generateTexture('torch', 14, 36);
+  g.clear();
+
+  // Fence section.
+  g.fillStyle(0x8a6436, 1);
+  g.fillRect(0, 6, 8, 30);
+  g.fillRect(40, 6, 8, 30);
+  g.fillRect(0, 12, 48, 6);
+  g.fillRect(0, 24, 48, 6);
+  g.fillStyle(0x6e4e28, 1);
+  g.fillRect(0, 16, 48, 2);
+  g.fillRect(0, 28, 48, 2);
+  g.generateTexture('fence', 48, 36);
+  g.clear();
+
+  // Pixel cloud and sun.
+  g.fillStyle(0xffffff, 0.95);
+  g.fillRect(0, 16, 120, 24);
+  g.fillRect(20, 0, 70, 16);
+  g.fillStyle(0xdbe9f7, 1);
+  g.fillRect(0, 32, 120, 8);
+  g.generateTexture('cloud', 120, 40);
+  g.clear();
+  g.fillStyle(0xfff3a0, 0.35);
+  g.fillRect(0, 0, 96, 96);
+  g.fillStyle(0xffe066, 1);
+  g.fillRect(16, 16, 64, 64);
+  g.fillStyle(0xfff3a0, 1);
+  g.fillRect(24, 24, 48, 48);
+  g.generateTexture('sun', 96, 96);
   g.destroy();
 }
 

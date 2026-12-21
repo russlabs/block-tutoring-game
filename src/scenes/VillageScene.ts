@@ -4,7 +4,7 @@ import { OUTFITS } from '../content/outfits';
 import { exportSave, importSave } from '../save/storage';
 import { game, hasBuilding, persist, replaceSave } from '../state';
 import { heroTextureKey } from '../ui/textures';
-import { H, W, button, floatText, ground, hud, panel, sky, text } from '../ui/widgets';
+import { H, W, button, floatText, ground, hud, panel, scenery, shadow, sky, text, vignette } from '../ui/widgets';
 
 const GROUND_Y = 400;
 const SLOTS: Record<string, number> = { house: 120, trader: 330, blacksmith: 630, tntWorkshop: 845 };
@@ -19,7 +19,16 @@ export class VillageScene extends Phaser.Scene {
   create(data: { fresh?: boolean; message?: string } = {}): void {
     this.popup = null;
     sky(this);
+    scenery(this, GROUND_Y, []);
     ground(this, GROUND_Y);
+    this.add.image(235, GROUND_Y, 'fence').setOrigin(0.5, 1);
+    this.add.image(283, GROUND_Y, 'fence').setOrigin(0.5, 1);
+    this.add.image(730, GROUND_Y, 'fence').setOrigin(0.5, 1);
+    for (const tx of [405, 555]) {
+      const t = this.add.image(tx, GROUND_Y, 'torch').setOrigin(0.5, 1);
+      this.tweens.add({ targets: t, alpha: 0.85, yoyo: true, repeat: -1, duration: 250 + (tx % 7) * 20 });
+    }
+    shadow(this, 480, GROUND_Y);
     for (const b of BUILDINGS) this.drawBuilding(b);
 
     const s = game();
@@ -27,6 +36,7 @@ export class VillageScene extends Phaser.Scene {
     this.tweens.add({ targets: hero, scaleY: 1.03, yoyo: true, repeat: -1, duration: 800 });
     text(this, 480, GROUND_Y - 96, s.hero.name, 16, '#ffe066');
 
+    vignette(this);
     hud(this);
     if (s.badges.length) {
       const names = s.badges.map((b) => b.replace('times-', '×')).join('  ');

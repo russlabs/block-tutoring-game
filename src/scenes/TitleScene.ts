@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { game, hasSave, replaceSave } from '../state';
 import { importSave } from '../save/storage';
 import { heroTextureKey } from '../ui/textures';
-import { H, W, button, ground, sky, text } from '../ui/widgets';
+import { H, W, button, ground, scenery, shadow, sky, text, vignette } from '../ui/widgets';
 
 export class TitleScene extends Phaser.Scene {
   constructor() {
@@ -11,12 +11,20 @@ export class TitleScene extends Phaser.Scene {
 
   create(): void {
     sky(this, 0x3a6fd8, 0x9fd4ff);
+    scenery(this, 420);
     ground(this, 420);
-    text(this, W / 2, 96, 'BLOCK QUEST', 72, '#7cfc00').setStroke('#1a3a00', 12);
+    shadow(this, 250, 420);
+    shadow(this, 710, 420);
+    shadow(this, W / 2, 420);
+    const logo = text(this, W / 2, 96, 'BLOCK QUEST', 72, '#7cfc00').setStroke('#1a3a00', 12).setShadow(0, 6, '#0b1a00', 0, true, true);
+    this.tweens.add({ targets: logo, y: 104, yoyo: true, repeat: -1, duration: 1400, ease: 'Sine.easeInOut' });
+    vignette(this);
     text(this, W / 2, 162, 'Village Defender', 30, '#ffe066');
 
-    this.add.image(250, 420, 'zombie').setOrigin(0.5, 1).setFlipX(true);
-    this.add.image(710, 420, 'skeleton').setOrigin(0.5, 1);
+    const zombie = this.add.image(250, 420, 'zombie').setOrigin(0.5, 1).setFlipX(true);
+    const skel = this.add.image(710, 420, 'skeleton').setOrigin(0.5, 1);
+    this.tweens.add({ targets: zombie, scaleY: 1.03, yoyo: true, repeat: -1, duration: 700 });
+    this.tweens.add({ targets: skel, scaleY: 1.03, yoyo: true, repeat: -1, duration: 900 });
     const tnt = this.add.image(780, 404, 'tnt');
     this.tweens.add({ targets: tnt, y: 396, yoyo: true, repeat: -1, duration: 600, ease: 'Sine.easeInOut' });
 
