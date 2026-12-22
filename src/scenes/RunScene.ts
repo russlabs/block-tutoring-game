@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { outfitById } from '../content/outfits';
 import { MOBS, PLAINS_WAVES, type MobType } from '../content/mobs';
 import {
   BLOCKS_PER_CORRECT,
@@ -107,6 +108,8 @@ export class RunScene extends Phaser.Scene {
 
     this.hero = this.add.image(HERO_X, GROUND_Y, heroTextureKey(s.hero.outfit)).setOrigin(0.5, 1).setDepth(10);
     this.sword = this.add.image(HERO_X + 13, GROUND_Y - 27, 'sword').setOrigin(0.15, 0.85).setScale(0.8).setDepth(11);
+    const tint = outfitById(s.hero.outfit).swordTint;
+    if (tint !== undefined) this.sword.setTint(tint);
 
     vignette(this);
     this.buildHud();

@@ -78,6 +78,36 @@ function withHeadgear(rows: string[]): string[] {
   return out;
 }
 
+/**
+ * Per-outfit row overrides so every outfit looks like its own gear, not just a recolor.
+ * Letters: H headgear, t shirt, r trim, k dark detail, a lamp light, w white.
+ */
+const OUTFIT_ROWS: Record<string, Record<number, string>> = {
+  // Hard hat with a lamp, suspenders and a belt.
+  miner: { 0: '.HHHHHH.', 1: 'HHHaaHHH', 2: 'HHHHHHHH', 8: 'trttttrt', 9: 'trttttrt', 10: 'trrrrrrt' },
+  // Full helm with a visor slit, red plume, pauldrons and a red cross.
+  knight: {
+    0: '...rr...', 1: 'HHHrrHHH', 2: 'HHHHHHHH', 3: 'HkwpwpkH', 4: 'HHssssHH', 5: 'HHsmmsHH',
+    8: 'HttttttH', 9: 'tttrrttt', 10: 'ttttrttt',
+  },
+  // Mask with an eye band, red headband and a scarf tail.
+  ninja: {
+    0: '.HHHHHH.', 1: 'rrrrrrrr', 2: 'HHHHHHHr', 3: 'swpsspws', 4: 'HHHHHHHH', 5: 'HHHHHHHH', 6: 'HHHHHHHH', 7: 'HHHHHHHH',
+    9: 'tttrrttt', 10: 'tttttttt',
+  },
+  // Green hood and a creeper face on the chest.
+  creeper: { 2: 'HssssssH', 3: 'HwpssspH', 4: 'HssssssH', 5: 'HssmmssH', 6: 'HssssssH', 8: 'ttkttktt', 9: 'tttkkttt', 10: 'ttkttktt' },
+  // Spiky crown helm, shoulder plates and a gleaming chest.
+  diamond: { 0: 'H.H..H.H', 1: 'HHHHHHHH', 2: 'HssssssH', 8: 'HttttttH', 9: 'tttwwttt', 10: 'ttwttwtt', 11: 'HttttttH' },
+};
+
+function outfitRows(o: Outfit): string[] {
+  const base = o.head ? withHeadgear(BODY) : [...BODY];
+  const out = [...base];
+  for (const [row, value] of Object.entries(OUTFIT_ROWS[o.id] ?? {})) out[Number(row)] = value;
+  return out;
+}
+
 export function heroTextureKey(outfitId: string): string {
   return `hero-${outfitId}`;
 }
@@ -94,8 +124,10 @@ function makeHero(scene: Phaser.Scene, o: Outfit): void {
     l: o.pants,
     b: 0x5a5a5a,
     H: o.head ?? 0x4a2e1a,
+    k: 0x1a1a1a,
+    a: 0xfff7b0,
   };
-  drawGrid(scene, heroTextureKey(o.id), o.head ? withHeadgear(BODY) : BODY, palette);
+  drawGrid(scene, heroTextureKey(o.id), outfitRows(o), palette);
 }
 
 /** Make every texture the game uses. Everything is drawn in code, so no asset files are needed. */

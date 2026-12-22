@@ -143,7 +143,9 @@ export class VillageScene extends Phaser.Scene {
       const y = 175 + Math.floor(i / 3) * 170;
       const owned = s.hero.unlockedOutfits.includes(o.id);
       const wearing = s.hero.outfit === o.id;
-      c.add(this.add.image(x - 90, y + 40, heroTextureKey(o.id)).setOrigin(0.5, 1).setScale(0.8));
+      const preview = this.add.image(x - 90, y + 50, heroTextureKey(o.id)).setOrigin(0.5, 1).setScale(1);
+      this.tweens.add({ targets: preview, scaleY: 1.04, yoyo: true, repeat: -1, duration: 700 + i * 60 });
+      c.add(preview);
       c.add(text(this, x + 20, y - 10, o.name, 16));
       let label: string;
       let onClick: () => void;
