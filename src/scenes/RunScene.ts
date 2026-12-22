@@ -106,7 +106,7 @@ export class RunScene extends Phaser.Scene {
     this.heroShadow = shadow(this, HERO_X, GROUND_Y, 1);
 
     this.hero = this.add.image(HERO_X, GROUND_Y, heroTextureKey(s.hero.outfit)).setOrigin(0.5, 1).setDepth(10);
-    this.sword = this.add.image(HERO_X + 26, GROUND_Y - 40, 'sword').setScale(0.8).setDepth(11);
+    this.sword = this.add.image(HERO_X + 13, GROUND_Y - 27, 'sword').setOrigin(0.15, 0.85).setScale(0.8).setDepth(11);
 
     vignette(this);
     this.buildHud();
@@ -128,7 +128,7 @@ export class RunScene extends Phaser.Scene {
   }
 
   update(): void {
-    this.sword.x = this.hero.x + 26;
+    this.sword.x = this.hero.x + 13;
     this.heroShadow.x = this.hero.x;
     for (const m of this.mobs) {
       m.shadow.setPosition(m.sprite.x, GROUND_Y - 2).setAlpha(m.sprite.alpha);
@@ -316,6 +316,9 @@ export class RunScene extends Phaser.Scene {
     const m = this.mobs[0];
     const dmg = swordDamage() + (fast ? 1 : 0);
     this.sign.setVisible(false);
+    // Wind up the sword and lean in, then slash down as the hero reaches the mob.
+    this.tweens.add({ targets: this.sword, angle: -75, duration: 140, ease: 'Quad.easeOut' });
+    this.tweens.add({ targets: this.hero, angle: 6, duration: 140, yoyo: true });
     this.tweens.add({
       targets: this.hero,
       x: m.sprite.x - 70 * m.type.scale,
@@ -323,18 +326,69 @@ export class RunScene extends Phaser.Scene {
       yoyo: true,
       ease: 'Quad.easeIn',
       onYoyo: () => {
+        this.tweens.add({ targets: this.sword, angle: 70, duration: 90, ease: 'Cubic.easeIn', yoyo: true, hold: 40, onComplete: () => this.sword.setAngle(0) });
         m.hp -= dmg;
-        m.sprite.setTint(0xff4040);
+        m.sprite.setTint(fast ? 0xffee66 : 0xff4040);
         this.time.delayedCall(120, () => (m.type.id === 'giant' ? m.sprite.setTint(0x9fd08a) : m.sprite.clearTint()));
-        this.tweens.add({ targets: m.sprite, x: m.sprite.x + 24, yoyo: true, duration: 90 });
+        // Flinch: knocked back, squashed, and tilted away, then springs back.
+        const push = fast ? 56 : 26;
+        this.tweens.add({ targets: m.sprite, x: m.sprite.x + push, duration: 110, yoyo: true, ease: 'Quad.easeOut', onUpdate: () => this.placeBar(m) });
+        this.tweens.add({ targets: m.sprite, scaleX: m.type.scale * 0.82, scaleY: m.type.scale * 1.12, angle: fast ? 14 : 8, duration: 90, yoyo: true });
         this.sparks.setConfig({ ...this.sparkConfig(), tint: [0xffffff, 0xffe066] });
         this.sparks.explode(fast ? 22 : 10, m.sprite.x - 20, m.sprite.y - m.sprite.displayHeight / 2);
         this.slash(m.sprite.x - 10, m.sprite.y - m.sprite.displayHeight / 2, fast);
-        floatText(this, m.sprite.x, m.sprite.y - m.sprite.displayHeight - 30, fast ? `CRIT! -${dmg}` : `-${dmg}`, fast ? '#ffe066' : '#ffffff', fast ? 32 : 26);
-        if (fast) this.cameras.main.shake(100, 0.006);
+        this.damageNumber(m.sprite.x, m.sprite.y - m.sprite.displayHeight - 30, dmg, fast);
+        if (fast) {
+          this.cameras.main.shake(120, 0.008);
+          this.punch(1.04);
+        } else {
+          this.cameras.main.shake(60, 0.003);
+        }
         this.placeBar(m);
       },
       onComplete: () => this.afterHit(),
+    });
+  }
+
+  /** Damage number that pops in big, drifts up, and fades. Crits are larger and gold. */
+  private damageNumber(x: number, y: number, dmg: number, crit: boolean): void {
+    const t = text(this, x + Phaser.Math.Between(-14, 14), y, crit ? `CRIT! -${dmg}` : `-${dmg}`, crit ? 36 : 26, crit ? '#ffe066' : '#ffffff').setDepth(200).setScale(0.3);
+    this.tweens.add({ targets: t, scale: crit ? 1.25 : 1, duration: 140, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: t, y: y - 70, alpha: 0, delay: 350, duration: 650, ease: 'Cubic.easeOut', onComplete: () => t.destroy() });
+    if (crit) this.tweens.add({ targets: t, angle: { from: -8, to: 8 }, duration: 90, yoyo: true, repeat: 2 });
+  }
+
+  /** Quick camera zoom punch for big moments. */
+  private punch(amount: number): void {
+    this.tweens.add({ targets: this.cameras.main, zoom: amount, duration: 90, yoyo: true, ease: 'Quad.easeOut' });
+  }
+
+  /** Emeralds and green XP orbs pop out and fall, for kills and wins. */
+  private lootBurst(x: number, y: number, emeralds: number, orbs: number, spread = 1, depth = 150): void {
+    const gems = this.add.particles(x, y, 'emerald', {
+      emitting: false,
+      speed: { min: 120 * spread, max: 360 * spread },
+      angle: { min: 215, max: 325 },
+      gravityY: 800,
+      lifespan: 1000,
+      scale: { start: 0.45, end: 0.25 },
+      rotate: { start: 0, end: 360 },
+      alpha: { start: 1, end: 0, ease: 'Quad.easeIn' },
+    }).setDepth(depth);
+    gems.explode(emeralds);
+    const xp = this.add.particles(x, y, 'px', {
+      emitting: false,
+      speed: { min: 100 * spread, max: 300 * spread },
+      angle: { min: 200, max: 340 },
+      gravityY: 300,
+      lifespan: 1100,
+      scale: { start: 1.3, end: 0.4 },
+      tint: [0x7cfc00, 0xb6ff5a],
+    }).setDepth(depth);
+    xp.explode(orbs);
+    this.time.delayedCall(1300, () => {
+      gems.destroy();
+      xp.destroy();
     });
   }
 
@@ -423,6 +477,11 @@ export class RunScene extends Phaser.Scene {
       m.barBg.destroy();
       m.shadow.destroy();
       this.poof(m.sprite.x, m.sprite.y - m.sprite.displayHeight / 2, m.sprite.displayHeight);
+      this.lootBurst(m.sprite.x, m.sprite.y - m.sprite.displayHeight / 2, Math.min(8, m.type.emeralds + 2), 8);
+      if (m.type.id === 'giant') {
+        this.cameras.main.shake(350, 0.015);
+        this.punch(1.05);
+      }
       this.tweens.add({
         targets: m.sprite,
         angle: 90,
@@ -557,7 +616,27 @@ export class RunScene extends Phaser.Scene {
 
     const target = this.mobs[Math.floor(this.mobs.length / 2)].sprite;
     const bomb = this.add.image(this.hero.x, this.hero.y - 60, 'tnt').setDepth(45);
-    this.tweens.add({ targets: bomb, x: target.x, duration: 700, ease: 'Linear' });
+    // Throw: lean back, then whip forward as the bomb leaves.
+    this.tweens.add({ targets: this.hero, angle: -10, duration: 120, yoyo: true, ease: 'Quad.easeOut' });
+    this.tweens.add({ targets: this.sword, angle: -90, duration: 120, yoyo: true, hold: 60, onComplete: () => this.sword.setAngle(0) });
+    const fuse = this.add.particles(0, 0, 'px', {
+      emitting: false,
+      speed: { min: 20, max: 80 },
+      lifespan: 350,
+      scale: { start: 1, end: 0 },
+      tint: [0xffe066, 0xff8c1a, 0x777777],
+    }).setDepth(44);
+    const landing = shadow(this, bomb.x, GROUND_Y, 0.5).setAlpha(0.7);
+    this.tweens.add({
+      targets: bomb,
+      x: target.x,
+      duration: 700,
+      ease: 'Linear',
+      onUpdate: () => {
+        fuse.emitParticleAt(bomb.x + 6, bomb.y - 12, 2);
+        landing.setX(bomb.x).setScale(0.5 + Math.max(0, (GROUND_Y - bomb.y) / 400) * -0.3 + 0.3);
+      },
+    });
     this.tweens.add({ targets: bomb, y: GROUND_Y - 160, duration: 350, yoyo: true, ease: 'Quad.easeOut' });
     this.tweens.add({ targets: bomb, angle: 360, duration: 700 });
     // Fuse flash, then boom.
@@ -566,6 +645,9 @@ export class RunScene extends Phaser.Scene {
     });
     this.time.delayedCall(1150, () => {
       bomb.destroy();
+      landing.destroy();
+      this.time.delayedCall(500, () => fuse.destroy());
+      this.punch(1.06);
       this.sparks.setConfig({ ...this.sparkConfig(), tint: [0xff4500, 0xffa500, 0xffff66, 0x555555] });
       this.sparks.explode(90, target.x, GROUND_Y - 30);
       this.cameras.main.shake(450, 0.025);
@@ -587,6 +669,24 @@ export class RunScene extends Phaser.Scene {
 
     const cat = this.add.image(-60, GROUND_Y, 'ginger').setOrigin(0.5, 1).setDepth(46);
     const run = this.tweens.add({ targets: cat, y: GROUND_Y - 6, yoyo: true, repeat: -1, duration: 90 });
+    // Two-frame gallop; the pounce swaps in a stretched frame while airborne.
+    let airborne = false;
+    const gallop = this.time.addEvent({
+      delay: 80,
+      loop: true,
+      callback: () => {
+        if (!airborne) cat.setTexture(cat.texture.key === 'ginger' ? 'ginger-run2' : 'ginger');
+      },
+    });
+    const dust = this.add.particles(0, 0, 'px', {
+      emitting: false,
+      speed: { min: 10, max: 50 },
+      lifespan: 400,
+      scale: { start: 1.3, end: 0 },
+      alpha: { start: 0.6, end: 0 },
+      tint: [0xd8c8a0, 0xb0a078],
+    }).setDepth(40);
+    const dustTimer = this.time.addEvent({ delay: 60, loop: true, callback: () => dust.emitParticleAt(cat.x - 20, GROUND_Y - 3, 1) });
     floatText(this, W / 2, 150, 'GINGER ATTACK!', '#ff9933', 44);
 
     const targets = [...this.mobs];
@@ -596,7 +696,10 @@ export class RunScene extends Phaser.Scene {
         cat.setAngle(0);
         this.tweens.add({ targets: cat, x: W + 80, y: GROUND_Y, duration: 450, ease: 'Quad.easeIn', onComplete: () => {
           run.stop();
+          gallop.remove();
+          dustTimer.remove();
           cat.destroy();
+          this.time.delayedCall(500, () => dust.destroy());
         } });
         return this.afterSpecial('The ginger cat sniffed out a hidden cave!');
       }
@@ -611,6 +714,8 @@ export class RunScene extends Phaser.Scene {
         duration: 160,
         ease: 'Quad.easeOut',
         onComplete: () => {
+          airborne = true;
+          cat.setTexture('ginger-pounce');
           this.tweens.add({
             targets: cat,
             y: top + 20,
@@ -624,7 +729,9 @@ export class RunScene extends Phaser.Scene {
               this.sparks.explode(28, m.sprite.x, top + 30);
               this.cameras.main.shake(140, 0.008);
               floatText(this, m.sprite.x, top - 40, i % 2 ? 'SCRATCH!' : 'MEOW!', '#ff9933', 30);
-              this.tweens.add({ targets: m.sprite, angle: -12, yoyo: true, duration: 90 });
+              airborne = false;
+              cat.setTexture('ginger');
+              this.tweens.add({ targets: m.sprite, angle: -12, scaleX: m.type.scale * 0.8, scaleY: m.type.scale * 1.15, yoyo: true, duration: 90 });
               this.time.delayedCall(140, () => pounce(i + 1));
             },
           });
@@ -694,6 +801,9 @@ export class RunScene extends Phaser.Scene {
     if (won) {
       this.sparks.setConfig({ ...this.sparkConfig(), angle: { min: 240, max: 300 }, tint: [0x7cfc00, 0xffe066, 0x5de0e6, 0xff66cc] });
       this.sparks.explode(80, W / 2, H / 2 - 150);
+      this.time.delayedCall(250, () => this.lootBurst(W / 2, H / 2 - 150, 30, 40, 1.8, 450));
+      this.time.delayedCall(600, () => this.lootBurst(W / 2 - 220, H / 2 - 120, 12, 14, 1.2, 450));
+      this.time.delayedCall(600, () => this.lootBurst(W / 2 + 220, H / 2 - 120, 12, 14, 1.2, 450));
     }
     c.add(button(this, W / 2 - 120, H / 2 + 145, 'Back to village', () => this.scene.start('Village', {}), { width: 210, color: 0x2e9e3e, size: 17 }));
     c.add(button(this, W / 2 + 120, H / 2 + 145, 'Go again!', () => this.scene.restart({}), { width: 210, color: 0xc0392b, size: 17 }));
