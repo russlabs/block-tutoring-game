@@ -1,6 +1,6 @@
 import { newSave, type SaveData } from './save/schema';
 import { loadSave, writeSave } from './save/storage';
-import { SKILL_PACKS } from './skills';
+import { DEFAULT_PACK_ID, SKILL_PACKS } from './skills';
 import { maxHeartsForLevel } from './content/progression';
 import { BASE_TNT_CHARGE } from './content/progression';
 
@@ -49,4 +49,15 @@ export function swordDamage(): number {
 
 export function tntCharge(): number {
   return BASE_TNT_CHARGE - (hasBuilding('tntWorkshop') ? 1 : 0);
+}
+
+/** Which problem bank the next adventure uses. Lives for the browser session, not in the save. */
+let selectedPack = DEFAULT_PACK_ID;
+
+export function selectedPackId(): string {
+  return selectedPack;
+}
+
+export function selectPack(id: string): void {
+  if (SKILL_PACKS[id]) selectedPack = id;
 }

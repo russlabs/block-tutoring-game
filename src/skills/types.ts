@@ -34,11 +34,17 @@ export type HintVisual =
 export interface SkillPack<S = unknown> {
   id: string;
   name: string;
+  /** Answers faster than this (ms) count as fast. */
+  fastMs: number;
   initialState(): S;
   nextProblem(state: S, rng: Rng, lastKey?: string): Problem;
   check(problem: Problem, given: string): boolean;
   hint(problem: Problem): HintVisual;
   update(state: S, result: AttemptResult): S;
+  /** Rebuild a missed problem for a later retry (e.g. flip the operands). Defaults to the same problem. */
+  retry?(problem: Problem): Problem;
+  /** Friendly text for a badge id this pack awards. */
+  badgeLabel(badge: string): string;
   /** Badge ids the player has earned with this state. */
   badges(state: S): string[];
 }

@@ -80,6 +80,12 @@ export function makeProblem(key: string, rng: Rng): Problem {
 }
 
 export const multiplication: SkillPack<MultiplicationState> = {
+  fastMs: FAST_MS,
+  retry(p) {
+    const { a, b } = p.data;
+    return { key: p.key, prompt: `${b} × ${a}`, answer: p.answer, data: { a: b, b: a } };
+  },
+  badgeLabel: (b) => `the ${b.replace('times-', '')}s times table`,
   id: 'multiplication',
   name: 'Multiplication 0 to 12',
 

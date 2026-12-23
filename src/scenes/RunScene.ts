@@ -12,9 +12,9 @@ import {
   addXp,
 } from '../content/progression';
 import { logAttempt } from '../save/schema';
-import { multiplication } from '../skills';
-import { FAST_MS, type MultiplicationState } from '../skills/multiplication';
-import type { HintVisual, Problem } from '../skills/types';
+import { SKILL_PACKS } from '../skills';
+import type { HintVisual, Problem, SkillPack } from '../skills/types';
+import { selectedPackId } from '../state';
 import { game, persist, swordDamage, tntCharge } from '../state';
 import { heroTextureKey } from '../ui/textures';
 import { H, RENDER_SCALE, W, button, floatText, ground, panel, scenery, shadow, sky, text, vignette } from '../ui/widgets';
@@ -38,7 +38,7 @@ interface Mob {
 type Phase = 'walking' | 'asking' | 'busy' | 'hint' | 'done';
 
 export class RunScene extends Phaser.Scene {
-  private pack = multiplication;
+  private pack: SkillPack<any> = SKILL_PACKS[selectedPackId()];
   private phase: Phase = 'walking';
   private wave = 0;
   private mobs: Mob[] = [];
@@ -56,7 +56,7 @@ export class RunScene extends Phaser.Scene {
   private input_ = '';
   private problem: Problem | null = null;
   private lastKey?: string;
-  private retry: { key: string; due: number }[] = [];
+  private retry: { problem: Problem; due: number }[] = [];
   private asked = 0;
   private askedAt = 0;
   private loot = { emeralds: 0, blocks: 0, xp: 0, correct: 0, wrong: 0 };
@@ -79,8 +79,9 @@ export class RunScene extends Phaser.Scene {
     super('Run');
   }
 
-  create(): void {
+  create(data: { packId?: string } = {}): void {
     const s = game();
+    this.pack = SKILL_PACKS[data.packId ?? selectedPackId()] ?? SKILL_PACKS[selectedPackId()];
     this.phase = 'walking';
     this.wave = 0;
     this.mobs = [];
@@ -241,12 +242,12 @@ export class RunScene extends Phaser.Scene {
 
   private ask(): void {
     this.asked += 1;
-    const state = game().skills[this.pack.id] as MultiplicationState;
-    const due = this.retry.findIndex((r) => r.due <= this.asked && r.key !== this.lastKey);
+    const state = game().skills[this.pack.id];
+    const due = this.retry.findIndex((r) => r.due <= this.asked && r.problem.key !== this.lastKey);
     let p: Problem;
     if (due >= 0) {
-      const [a, b] = this.retry[due].key.split('x').map(Number);
-      p = { key: this.retry[due].key, prompt: `${b} × ${a}`, answer: String(a * b), data: { a: b, b: a } };
+      const orig = this.retry[due].problem;
+      p = this.pack.retry ? this.pack.retry(orig) : orig;
       this.retry.splice(due, 1);
     } else {
       p = this.pack.nextProblem(state, Math.random, this.lastKey);
@@ -267,7 +268,7 @@ export class RunScene extends Phaser.Scene {
     this.speedTween = this.tweens.add({
       targets: this.speedBar,
       width: 0,
-      duration: FAST_MS,
+      duration: this.pack.fastMs,
       onComplete: () => this.speedBar.setFillStyle(0x777777),
     });
     this.askedAt = this.time.now;
@@ -295,11 +296,11 @@ export class RunScene extends Phaser.Scene {
     const p = this.problem;
     const ms = Math.round(this.time.now - this.askedAt);
     const correct = this.pack.check(p, this.input_);
-    s.skills[this.pack.id] = this.pack.update(s.skills[this.pack.id] as MultiplicationState, { problem: p, given: this.input_, correct, ms });
+    s.skills[this.pack.id] = this.pack.update(s.skills[this.pack.id], { problem: p, given: this.input_, correct, ms });
     logAttempt(s, { t: new Date().toISOString(), pack: this.pack.id, q: p.key, a: this.input_, ok: correct, ms });
     this.speedTween?.stop();
     this.phase = 'busy';
-    if (correct) this.hit(ms <= FAST_MS);
+    if (correct) this.hit(ms <= this.pack.fastMs);
     else this.miss(p);
   }
 
@@ -513,7 +514,7 @@ export class RunScene extends Phaser.Scene {
     this.loot.wrong += 1;
     this.streak = 0;
     this.streakText.setText('');
-    this.retry.push({ key: p.key, due: this.asked + RETRY_AFTER + 1 });
+    this.retry.push({ problem: p, due: this.asked + RETRY_AFTER + 1 });
 
     const m = this.mobs[0];
     this.tweens.add({
@@ -788,7 +789,7 @@ export class RunScene extends Phaser.Scene {
     ];
     if (cave) lines.push(`Hidden cave chest: +${CAVE_EMERALDS} emeralds, +${CAVE_BLOCKS} blocks!`);
     if (lv.level > before) lines.push(`LEVEL UP! You are now level ${lv.level}.`);
-    for (const b of newBadges) lines.push(`New badge: the ${b.replace('times-', '')}s times table!`);
+    for (const b of newBadges) lines.push(`New badge: ${this.pack.badgeLabel(b)}!`);
     if (!won) lines.push('You kept half your loot. Try again!');
 
     const c = this.add.container(0, 0).setDepth(400);

@@ -113,3 +113,18 @@ describe('multiplication pack', () => {
     expect(m.hint({ key: '0x4', prompt: '0 × 4', answer: '0', data: { a: 0, b: 4 } }).kind).toBe('text');
   });
 });
+
+import { DEFAULT_PACK_ID, QUEST_CATALOG, SKILL_PACKS } from '../src/skills';
+
+describe('quest catalog', () => {
+  it('only lists registered packs as playable, and defaults to a registered pack', () => {
+    expect(SKILL_PACKS[DEFAULT_PACK_ID]).toBeDefined();
+    for (const q of QUEST_CATALOG) if (q.packId) expect(SKILL_PACKS[q.packId]).toBeDefined();
+  });
+  it('flips operands for a retry without changing the answer', () => {
+    const p = { key: '3x7', prompt: '3 × 7', answer: '21', data: { a: 3, b: 7 } };
+    const r = SKILL_PACKS.multiplication.retry!(p);
+    expect(r.prompt).toBe('7 × 3');
+    expect(r.answer).toBe('21');
+  });
+});

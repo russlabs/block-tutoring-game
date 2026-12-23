@@ -42,7 +42,7 @@ export class VillageScene extends Phaser.Scene {
       this.add.text(14, 52, `Badges: ${names}`, { fontFamily: 'monospace', fontSize: '14px', color: '#ffe066', backgroundColor: '#00000080', padding: { x: 6, y: 3 } });
     }
 
-    button(this, 480, 470, '⚔  ADVENTURE!', () => this.scene.start('Run', {}), { width: 260, height: 60, color: 0xc0392b, size: 24 });
+    button(this, 480, 470, '⚔  ADVENTURE!', () => this.scene.start('Quest', {}), { width: 260, height: 60, color: 0xc0392b, size: 24 });
     button(this, 150, 470, 'Outfits', () => this.outfitShop(), { width: 160, color: 0x8e44ad, disabled: !hasBuilding('trader') });
     button(this, 790, 470, 'Parent View', () => this.scene.start('Parent', {}), { width: 170, color: 0x34495e, size: 17 });
     button(this, 790, 520, 'Save File', () => this.saveMenu(), { width: 170, height: 36, color: 0x8a6436, size: 15 });

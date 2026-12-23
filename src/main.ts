@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { BootScene } from './scenes/BootScene';
 import { NewGameScene } from './scenes/NewGameScene';
 import { ParentScene } from './scenes/ParentScene';
+import { QuestScene } from './scenes/QuestScene';
 import { RunScene } from './scenes/RunScene';
 import { TitleScene } from './scenes/TitleScene';
 import { VillageScene } from './scenes/VillageScene';
@@ -32,7 +33,7 @@ const phaserGame = new Phaser.Game({
       }
     },
   },
-  scene: [BootScene, TitleScene, NewGameScene, VillageScene, RunScene, ParentScene],
+  scene: [BootScene, TitleScene, NewGameScene, VillageScene, QuestScene, RunScene, ParentScene],
 });
 
 // Handy for debugging in the browser console during development.
