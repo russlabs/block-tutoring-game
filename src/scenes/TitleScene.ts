@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { game, hasSave, replaceSave } from '../state';
 import { importSave } from '../save/storage';
-import { heroTextureKey } from '../ui/textures';
+import { HERO_SCALE, heroTextureKey } from '../ui/textures';
 import { H, W, button, ground, scenery, shadow, sky, text, vignette } from '../ui/widgets';
 
 export class TitleScene extends Phaser.Scene {
@@ -31,7 +31,7 @@ export class TitleScene extends Phaser.Scene {
     let y = 250;
     if (hasSave()) {
       const s = game();
-      this.add.image(W / 2, 420, heroTextureKey(s.hero.outfit)).setOrigin(0.5, 1);
+      this.add.image(W / 2, 420, heroTextureKey(s.hero.outfit)).setOrigin(0.5, 1).setScale(HERO_SCALE);
       button(this, W / 2, y, `Continue as ${s.hero.name}`, () => this.scene.start('Village', {}), { width: 340, color: 0x2e9e3e });
       y += 70;
     }

@@ -4,7 +4,7 @@ import { OUTFITS } from '../content/outfits';
 import { exportSave, importSave } from '../save/storage';
 import { game, hasBuilding, persist, replaceSave } from '../state';
 import { drawBuildingArt, repairBurst } from '../ui/buildingArt';
-import { heroTextureKey } from '../ui/textures';
+import { HERO_SCALE, heroTextureKey } from '../ui/textures';
 import { H, W, button, floatText, ground, hud, panel, scenery, shadow, sky, text, vignette } from '../ui/widgets';
 
 const GROUND_Y = 400;
@@ -31,8 +31,8 @@ export class VillageScene extends Phaser.Scene {
     for (const b of BUILDINGS) this.drawBuilding(b);
 
     const s = game();
-    const hero = this.add.image(480, GROUND_Y, heroTextureKey(s.hero.outfit)).setOrigin(0.5, 1);
-    this.tweens.add({ targets: hero, scaleY: 1.03, yoyo: true, repeat: -1, duration: 800 });
+    const hero = this.add.image(480, GROUND_Y, heroTextureKey(s.hero.outfit)).setOrigin(0.5, 1).setScale(HERO_SCALE);
+    this.tweens.add({ targets: hero, scaleY: 1.03 * HERO_SCALE, yoyo: true, repeat: -1, duration: 800 });
     text(this, 480, GROUND_Y - 96, s.hero.name, 16, '#ffe066');
 
     vignette(this);
@@ -143,7 +143,7 @@ export class VillageScene extends Phaser.Scene {
       const y = 175 + Math.floor(i / 3) * 170;
       const owned = s.hero.unlockedOutfits.includes(o.id);
       const wearing = s.hero.outfit === o.id;
-      const preview = this.add.image(x - 90, y + 50, heroTextureKey(o.id)).setOrigin(0.5, 1).setScale(1);
+      const preview = this.add.image(x - 90, y + 50, heroTextureKey(o.id)).setOrigin(0.5, 1).setScale(HERO_SCALE);
       this.tweens.add({ targets: preview, scaleY: 1.04, yoyo: true, repeat: -1, duration: 700 + i * 60 });
       c.add(preview);
       c.add(text(this, x + 20, y - 10, o.name, 16));

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { hasSave, startNewGame } from '../state';
-import { heroTextureKey } from '../ui/textures';
+import { HERO_SCALE, heroTextureKey } from '../ui/textures';
 import { W, button, ground, panel, sky, text } from '../ui/widgets';
 
 const MAX_NAME = 12;
@@ -18,8 +18,8 @@ export class NewGameScene extends Phaser.Scene {
     this.name = '';
     sky(this);
     ground(this, 420);
-    const hero = this.add.image(W / 2, 420, heroTextureKey('default')).setOrigin(0.5, 1).setScale(1.2);
-    this.tweens.add({ targets: hero, scaleY: 1.24, yoyo: true, repeat: -1, duration: 700 });
+    const hero = this.add.image(W / 2, 420, heroTextureKey('default')).setOrigin(0.5, 1).setScale(1.2 * HERO_SCALE);
+    this.tweens.add({ targets: hero, scaleY: 1.24 * HERO_SCALE, yoyo: true, repeat: -1, duration: 700 });
 
     panel(this, W / 2, 190, 620, 250);
     text(this, W / 2, 100, 'Name your hero!', 34, '#ffe066');

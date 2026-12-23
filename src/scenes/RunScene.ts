@@ -16,7 +16,7 @@ import { SKILL_PACKS } from '../skills';
 import type { HintVisual, Problem, SkillPack } from '../skills/types';
 import { selectedPackId } from '../state';
 import { game, persist, swordDamage, tntCharge } from '../state';
-import { heroTextureKey } from '../ui/textures';
+import { HERO_SCALE, heroTextureKey } from '../ui/textures';
 import { H, RENDER_SCALE, W, button, floatText, ground, panel, scenery, shadow, sky, text, vignette } from '../ui/widgets';
 
 const GROUND_Y = 380;
@@ -107,7 +107,7 @@ export class RunScene extends Phaser.Scene {
     ground(this, GROUND_Y);
     this.heroShadow = shadow(this, HERO_X, GROUND_Y, 1);
 
-    this.hero = this.add.image(HERO_X, GROUND_Y, heroTextureKey(s.hero.outfit)).setOrigin(0.5, 1).setDepth(10);
+    this.hero = this.add.image(HERO_X, GROUND_Y, heroTextureKey(s.hero.outfit)).setOrigin(0.5, 1).setScale(HERO_SCALE).setDepth(10);
     this.sword = this.add.image(HERO_X + 13, GROUND_Y - 27, 'sword').setOrigin(0.15, 0.85).setScale(0.8).setDepth(11);
     const tint = outfitById(s.hero.outfit).swordTint;
     if (tint !== undefined) this.sword.setTint(tint);
