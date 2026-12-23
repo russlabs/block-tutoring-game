@@ -4,6 +4,8 @@ import { xpForNextLevel } from '../content/progression';
 
 export const W = 960;
 export const H = 540;
+/** The canvas is drawn at this multiple of the logical W x H so everything stays crisp on big/hi-DPI screens. */
+export const RENDER_SCALE = 2;
 export const FONT = '"Arial Black", "Arial Bold", Arial, sans-serif';
 
 export function text(

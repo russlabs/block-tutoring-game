@@ -17,7 +17,7 @@ import { FAST_MS, type MultiplicationState } from '../skills/multiplication';
 import type { HintVisual, Problem } from '../skills/types';
 import { game, persist, swordDamage, tntCharge } from '../state';
 import { heroTextureKey } from '../ui/textures';
-import { H, W, button, floatText, ground, panel, scenery, shadow, sky, text, vignette } from '../ui/widgets';
+import { H, RENDER_SCALE, W, button, floatText, ground, panel, scenery, shadow, sky, text, vignette } from '../ui/widgets';
 
 const GROUND_Y = 380;
 const HERO_X = 220;
@@ -363,7 +363,7 @@ export class RunScene extends Phaser.Scene {
 
   /** Quick camera zoom punch for big moments. */
   private punch(amount: number): void {
-    this.tweens.add({ targets: this.cameras.main, zoom: amount, duration: 90, yoyo: true, ease: 'Quad.easeOut' });
+    this.tweens.add({ targets: this.cameras.main, zoom: amount * RENDER_SCALE, duration: 90, yoyo: true, ease: 'Quad.easeOut' });
   }
 
   /** Emeralds and green XP orbs pop out and fall, for kills and wins. */
