@@ -203,7 +203,7 @@ export class RunScene extends Phaser.Scene {
 
     this.mobs = ids.map((id, i) => {
       const type = MOBS[id];
-      const sprite = this.add.image(W + 60 + i * 90, GROUND_Y, id === 'giant' ? 'zombie' : id).setOrigin(0.5, 1).setScale(type.scale).setDepth(20);
+      const sprite = this.add.image(W + 60 + i * 90, GROUND_Y, id === 'giant' ? 'zombie' : id).setOrigin(0.5, 1).setScale(type.scale * HERO_SCALE).setDepth(20);
       if (id === 'giant') sprite.setTint(0x9fd08a);
       const barBg = this.add.rectangle(0, 0, 60, 8, 0x000000).setDepth(21);
       const bar = this.add.rectangle(0, 0, 58, 6, 0xe03030).setOrigin(0, 0.5).setDepth(22);
@@ -337,7 +337,7 @@ export class RunScene extends Phaser.Scene {
         // Flinch: knocked back, squashed, and tilted away, then springs back.
         const push = fast ? 56 : 26;
         this.tweens.add({ targets: m.sprite, x: m.sprite.x + push, duration: 110, yoyo: true, ease: 'Quad.easeOut', onUpdate: () => this.placeBar(m) });
-        this.tweens.add({ targets: m.sprite, scaleX: m.type.scale * 0.82, scaleY: m.type.scale * 1.12, angle: fast ? 14 : 8, duration: 90, yoyo: true });
+        this.tweens.add({ targets: m.sprite, scaleX: m.type.scale * HERO_SCALE * 0.82, scaleY: m.type.scale * HERO_SCALE * 1.12, angle: fast ? 14 : 8, duration: 90, yoyo: true });
         this.sparks.setConfig({ ...this.sparkConfig(), tint: [0xffffff, 0xffe066] });
         this.sparks.explode(fast ? 22 : 10, m.sprite.x - 20, m.sprite.y - m.sprite.displayHeight / 2);
         this.slash(m.sprite.x - 10, m.sprite.y - m.sprite.displayHeight / 2, fast);
@@ -735,7 +735,7 @@ export class RunScene extends Phaser.Scene {
               floatText(this, m.sprite.x, top - 40, i % 2 ? 'SCRATCH!' : 'MEOW!', '#ff9933', 30);
               airborne = false;
               cat.setTexture('ginger');
-              this.tweens.add({ targets: m.sprite, angle: -12, scaleX: m.type.scale * 0.8, scaleY: m.type.scale * 1.15, yoyo: true, duration: 90 });
+              this.tweens.add({ targets: m.sprite, angle: -12, scaleX: m.type.scale * HERO_SCALE * 0.8, scaleY: m.type.scale * HERO_SCALE * 1.15, yoyo: true, duration: 90 });
               this.time.delayedCall(140, () => pounce(i + 1));
             },
           });

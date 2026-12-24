@@ -21,8 +21,8 @@ export class TitleScene extends Phaser.Scene {
     vignette(this);
     text(this, W / 2, 162, 'Village Defender', 30, '#ffe066');
 
-    const zombie = this.add.image(250, 420, 'zombie').setOrigin(0.5, 1).setFlipX(true);
-    const skel = this.add.image(710, 420, 'skeleton').setOrigin(0.5, 1);
+    const zombie = this.add.image(250, 420, 'zombie').setOrigin(0.5, 1).setScale(HERO_SCALE).setFlipX(true);
+    const skel = this.add.image(710, 420, 'skeleton').setOrigin(0.5, 1).setScale(HERO_SCALE);
     this.tweens.add({ targets: zombie, scaleY: 1.03, yoyo: true, repeat: -1, duration: 700 });
     this.tweens.add({ targets: skel, scaleY: 1.03, yoyo: true, repeat: -1, duration: 900 });
     const tnt = this.add.image(780, 404, 'tnt');

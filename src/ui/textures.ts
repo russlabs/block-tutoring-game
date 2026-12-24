@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { OUTFITS, type Outfit } from '../content/outfits';
-import { heroRows } from './heroGrid';
+import { heroRows, mobRows } from './heroGrid';
 
 /** Pixel size used when turning the little character grids into textures. */
 export const PX = 5;
@@ -8,29 +8,6 @@ export const PX = 5;
 /** Hero cells are 5 px in the texture and the sprite is shown at HERO_SCALE, so it keeps the old on-screen size. */
 const HERO_PX = 5;
 export const HERO_SCALE = 0.5;
-
-/**
- * Character template, 8 × 16. Letters are looked up in a palette:
- * h hair, s skin, w eye white, p pupil, m mouth, t shirt, r trim, l pants, b boots, H headgear.
- */
-const BODY = [
-  'hhhhhhhh',
-  'hhhhhhhh',
-  'hssssssh',
-  'swpsspws',
-  'ssssssss',
-  'sssmmsss',
-  'ssssssss',
-  'ssssssss',
-  'tttttttt',
-  'tttrrttt',
-  'tttttttt',
-  'stttttts',
-  '.llllll.',
-  '.llllll.',
-  '.ll..ll.',
-  '.bb..bb.',
-];
 
 type Palette = Record<string, number>;
 
@@ -103,26 +80,20 @@ function makeHero(scene: Phaser.Scene, o: Outfit): void {
 export function makeTextures(scene: Phaser.Scene): void {
   for (const o of OUTFITS) makeHero(scene, o);
 
-  const zombieEyes = [...BODY];
-  zombieEyes[3] = 'sppsspps';
-  zombieEyes[5] = 'ssmmmmss';
-  drawGrid(scene, 'zombie', zombieEyes, {
-    h: 0x2f5e24, s: 0x5a9e46, p: 0x111111, m: 0x2f5e24, t: 0x2e9fa8, r: 0x2e9fa8, l: 0x3d3fa8, b: 0x2b2b55,
+  // Zombie, skeleton and villager share the hero's 16 × 32 layout and are shown at HERO_SCALE.
+  const mob = (key: string, pal: Palette) => drawGrid(scene, key, mobRows(key), pal, HERO_PX, false);
+  mob('zombie', {
+    h: 0x3d7a30, j: 0x4f9440, H: 0x2f5e24, n: 0x2f5e24, s: 0x5a9e46, S: 0x477f37, p: 0x0f0f0f, m: 0x1f3d18,
+    t: 0x2e9fa8, u: 0x47b9c2, T: 0x1f7a82, l: 0x3d3fa8, L: 0x2c2e82, b: 0x2b2b55, B: 0x1f1f40, K: 0x131326,
   });
-
-  const skel = [...BODY];
-  skel[3] = 'sppsspps';
-  skel[5] = 'smmmmmms';
-  skel[9] = 'trtrtrtr';
-  skel[10] = 'rtrtrtrt';
-  drawGrid(scene, 'skeleton', skel, {
-    h: 0xcfcfcf, s: 0xd8d8d8, p: 0x222222, m: 0x555555, t: 0xc4c4c4, r: 0x6b6b6b, l: 0xb0b0b0, b: 0x8a8a8a,
+  mob('skeleton', {
+    h: 0xd8d8d8, j: 0xf0f0f0, H: 0xb4b4b4, s: 0xe2e2e2, S: 0xb0b0b0, p: 0x1a1a1a, m: 0x666666, k: 0x1a1a1a,
+    t: 0xd4d4d4, T: 0x7a7a7a, l: 0xc2c2c2, L: 0x8a8a8a, b: 0xb0b0b0, B: 0x8a8a8a, K: 0x666666,
   });
-
-  drawGrid(scene, 'villager', [
-    '..hhhh..', '.hhhhhh.', '.ssssss.', '.wpsspw.', '.ssnnss.', '.ssnnss.', '..ssss..', '..tttt..',
-    '.tttttt.', 'tttttttt', 'tssssssst'.slice(0, 8), 'tttttttt', '.tttttt.', '.tttttt.', '.tt..tt.', '.bb..bb.',
-  ], { h: 0x5a3a22, s: 0xc89a72, w: 0xffffff, p: 0x2f7d3a, n: 0xa7764f, t: 0x7a4f2a, b: 0x3a2a1a });
+  mob('villager', {
+    h: 0xc89a72, j: 0xdcb08a, H: 0xa97d58, n: 0x6b4a2a, s: 0xc89a72, S: 0xa7764f, e: 0xffffff, i: 0x2f9d4a, p: 0x1c3a20,
+    m: 0x8a5a3a, t: 0x7a4f2a, u: 0x946238, T: 0x5e3b1e, r: 0x3a2a1a, b: 0x3a2a1a, B: 0x2a1c10, K: 0x1a1008,
+  });
 
   // The ginger cat for GINGER ATTACK, side view facing right.
   drawGrid(scene, 'ginger', GINGER, GINGER_PALETTE);

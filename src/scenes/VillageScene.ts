@@ -70,7 +70,7 @@ export class VillageScene extends Phaser.Scene {
     drawBuildingArt(this, b.id, x, GROUND_Y, built);
     if (built && (b.id === 'house' || b.id === 'trader')) {
       const left = x - w / 2;
-      const v = this.add.image(left + w + 28, GROUND_Y, 'villager').setOrigin(0.5, 1).setScale(0.9);
+      const v = this.add.image(left + w + 28, GROUND_Y, 'villager').setOrigin(0.5, 1).setScale(0.9 * HERO_SCALE);
       shadow(this, v.x, GROUND_Y);
       this.tweens.add({ targets: v, y: GROUND_Y - 6, yoyo: true, repeat: -1, duration: 500 + Math.random() * 400 });
     }

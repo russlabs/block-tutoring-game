@@ -119,12 +119,48 @@ Object.assign(PATCHES.ninja, {
   22: 'rrrR' + sp(8) + 'Rrrr', 23: 'rrrR' + sp(8) + 'Rrrr',
 });
 
-/** The finished grid for an outfit id (unknown ids get the default look). */
-export function heroRows(outfitId: string): string[] {
-  const patch = PATCHES[outfitId] ?? {};
+function applyPatch(patch: Record<number, string>): string[] {
   return BASE.map((baseRow, y) => {
     const p = patch[y];
     if (!p) return baseRow;
     return [...baseRow].map((c, x) => (p[x] && p[x] !== ' ' ? p[x] : c)).join('');
   });
+}
+
+/** The finished grid for an outfit id (unknown ids get the default look). */
+export function heroRows(outfitId: string): string[] {
+  return applyPatch(PATCHES[outfitId] ?? {});
+}
+
+const ribs = (even: boolean) => (even ? 'TtTtTtTt' : 'ttttTTtt');
+
+const MOB_PATCHES: Record<string, Record<number, string>> = {
+  // Green head with dark empty eye sockets, torn teal shirt, blue pants.
+  zombie: {
+    5: 'ssssssssssssssss', 6: 'ssssnnnssnnnssss', 7: 'sssppppssppppsss', 8: 'sssppppssppppsss', 11: 'ssssmmmmmmmmssss',
+    16: pad(sp(5) + 'T'), 18: pad(sp(9) + 'TT'), 20: pad(sp(4) + 'TT'),
+  },
+  // A bony skull with dark sockets and teeth, ribs, thin arms and legs.
+  skeleton: {
+    5: 'ssssssssssssssss', 6: 'ssssssssssssssss', 7: 'sssppppssppppsss', 8: 'sssppppssppppsss', 11: 'sssskmkmkmkmssss',
+    14: '.ttT' + sp(8) + 'Ttt.',
+    ...Object.fromEntries(
+      [15, 16, 17, 18, 19, 20, 21].map((y) => [y, '.ssS' + ribs(y % 2 === 1) + 'Sss.']),
+    ),
+    22: '.ssS' + 'TTTTTTTT' + 'Sss.', 23: '.ssS' + sp(8) + 'Sss.',
+    24: '.....LLLLLL.....', 25: '.....llLLll.....', 26: '.....llLLll.....', 27: '.....llLLll.....', 28: '.....llLLll.....',
+  },
+  // Bald head with a long nose and unibrow, brown robe with folded arms.
+  villager: {
+    6: 'hssnnnnnnnnnnssh', 8: pad(sp(7) + 'SS'), 9: pad(sp(7) + 'SS'), 10: pad(sp(6) + 'SSSS'),
+    ...Object.fromEntries([20, 21, 23].map((y) => [y, 'uttT' + sp(8) + 'TttT'])),
+    17: pad(sp(2) + 'uuuuuuuuuuuu'), 18: 'uttT' + 'TTTTTTTT' + 'TttT', 19: 'uttT' + 'uuuuuuuu' + 'TttT',
+    22: 'uttT' + 'rrrrrrrr' + 'TttT',
+    24: '....tttttttt....', 25: '....tttttttt....', 26: '....tttttttt....', 27: '....tttttttt....', 28: '....TTTTTTTT....',
+  },
+};
+
+/** Grids for the zombie, skeleton and villager (the giant reuses the zombie). */
+export function mobRows(id: string): string[] {
+  return applyPatch(MOB_PATCHES[id] ?? {});
 }
